@@ -1,0 +1,51 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bind-operator
+  namespace: bind-operator-system
+  labels:
+    app: bind-operator
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: bind-operator
+  template:
+    metadata:
+      labels:
+        app: bind-operator
+    spec:
+      serviceAccountName: bind-operator
+      containers:
+        - name: operator
+          image: bind-operator:dev
+          imagePullPolicy: Never
+          args:
+            - --metrics-bind-address=:8080
+            - --health-probe-bind-address=:8081
+            - --leader-elect
+          ports:
+            - containerPort: 8080
+              name: metrics
+            - containerPort: 8081
+              name: health
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8081
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8081
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
