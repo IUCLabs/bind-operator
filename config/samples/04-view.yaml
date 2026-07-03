@@ -1,0 +1,26 @@
+---
+# Split-horizon example: an internal view answering RFC1918 clients and a
+# default external view. Bind a zone to a view via BindZone.spec.viewRef.
+apiVersion: bind.unkin.net/v1alpha1
+kind: BindView
+metadata:
+  name: internal
+  namespace: bind-auth
+spec:
+  clusterRef: auth
+  order: 10
+  matchClients:
+    - internal-nets
+  recursion: false
+---
+apiVersion: bind.unkin.net/v1alpha1
+kind: BindView
+metadata:
+  name: external
+  namespace: bind-auth
+spec:
+  clusterRef: auth
+  order: 100
+  matchClients:
+    - any
+  recursion: false
