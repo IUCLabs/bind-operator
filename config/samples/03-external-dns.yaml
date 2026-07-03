@@ -1,13 +1,14 @@
 ---
-# external-dns role (three external-dns servers). The primary
-# accepts RFC2136 TSIG updates from external-dns; secondaries replicate.
+# external-dns role (three external-dns servers). This is an
+# ordinary authoritative cluster; external-dns writes to the zone below via
+# RFC2136 because the zone sets dynamicUpdate (allow-update { key ... }).
 apiVersion: bind.unkin.net/v1alpha1
 kind: BindCluster
 metadata:
   name: externaldns
   namespace: bind-externaldns
 spec:
-  mode: dynamic
+  mode: authoritative
   replicas: 3
   service:
     type: LoadBalancer

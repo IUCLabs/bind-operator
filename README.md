@@ -38,7 +38,7 @@ script picks one based on the pod ordinal.
 
 | Kind | Purpose |
 |------|---------|
-| `BindCluster` | A set of BIND9 servers. `spec.mode`: `authoritative`, `resolver`, or `dynamic`. |
+| `BindCluster` | A set of BIND9 servers. `spec.mode`: `authoritative` or `resolver`. |
 | `BindZone` | A forward/reverse zone (`primary`/`secondary`/`forward`/`stub`), records inline, optional dynamic-update + DNSSEC + catalog membership. |
 | `DNSRecord` | A single record set applied via TSIG `nsupdate` — external-dns as a CRD. |
 | `BindView` | A split-horizon view (`match-clients`, ordering, per-view recursion). |
@@ -58,7 +58,7 @@ The three typical BIND roles map onto three `BindCluster`s:
 |-------------|---------------|------|
 | 3× authoritative masters | `auth` | `authoritative` (pod-0 primary, 2 secondaries) |
 | 3× only-resolvers | `resolver` | `resolver` (3 identical recursive servers) |
-| 3× external-dns | `externaldns` | `dynamic` (RFC2136 TSIG updates on primary) |
+| 3× external-dns | `externaldns` | `authoritative` (zones set `dynamicUpdate` for RFC2136 TSIG updates) |
 
 ## Development
 
