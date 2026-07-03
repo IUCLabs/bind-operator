@@ -994,8 +994,9 @@ spec:
                   type: string
                 type: array
               image:
-                default: git.example.com/example/bind9:latest
-                description: Image is the BIND9 container image.
+                default: internetsystemsconsortium/bind9:9.20
+                description: Image is the BIND9 container image. Must ship named,
+                  rndc and nsupdate.
                 type: string
               imagePullPolicy:
                 description: ImagePullPolicy for the BIND container.

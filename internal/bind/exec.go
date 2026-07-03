@@ -14,9 +14,6 @@ import (
 	"k8s.io/client-go/tools/remotecommand"
 )
 
-// ContainerName is the BIND container name within each pod.
-const ContainerName = "bind"
-
 // Executor runs commands inside BIND pods via the exec subresource.
 type Executor struct {
 	config    *rest.Config

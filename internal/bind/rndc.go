@@ -6,12 +6,9 @@ import (
 	"strings"
 )
 
-// RndcConfPath is the operator-managed rndc client config mounted in each pod.
-const RndcConfPath = "/etc/bind/rndc.conf"
-
 // Rndc runs `rndc <args...>` on a pod and returns its output.
 func (e *Executor) Rndc(ctx context.Context, namespace, pod string, args ...string) (string, error) {
-	base := []string{"rndc", "-c", RndcConfPath}
+	base := []string{RndcBin, "-c", RndcConfPath}
 	return e.Exec(ctx, namespace, pod, append(base, args...), "")
 }
 

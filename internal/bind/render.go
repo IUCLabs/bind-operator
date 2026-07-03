@@ -20,9 +20,6 @@ type RenderInput struct {
 	PrimaryAddress string
 }
 
-// DataDir is where BIND keeps zone databases and journals (backed by the PVC).
-const DataDir = "/var/lib/named"
-
 // RenderNamedConf returns the primary and secondary named.conf contents for a
 // cluster. Both variants are shipped in the ConfigMap; the entrypoint selects
 // one based on the pod ordinal.
@@ -35,7 +32,8 @@ func render(in RenderInput, isPrimary bool) string {
 	var b strings.Builder
 
 	b.WriteString("// Managed by bind-operator. Do not edit.\n")
-	b.WriteString(`include "/etc/bind/keys/keys.conf";` + "\n\n")
+	b.WriteString(fmt.Sprintf("include \"%s\";\n", RndcKeyPath))
+	b.WriteString(fmt.Sprintf("include \"%s\";\n\n", KeysConfPath))
 
 	// Named ACLs (global scope).
 	acls := append([]bindv1alpha1.BindACL(nil), in.ACLs...)

@@ -23,6 +23,9 @@ const (
 	clusterLabel   = "bind.unkin.net/cluster"
 
 	finalizer = "bind.unkin.net/finalizer"
+
+	// defaultBindImage is used when BindCluster.spec.image is empty.
+	defaultBindImage = "internetsystemsconsortium/bind9:9.20"
 )
 
 func headlessServiceName(cluster string) string { return cluster + "-headless" }
