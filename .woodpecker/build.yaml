@@ -8,3 +8,10 @@ steps:
       repo: registry.example.com/example/bind-operator
       dockerfile: Dockerfile.operator
       dry_run: true
+
+  - name: docker-build-tsig-api
+    image: woodpeckerci/plugin-docker-buildx
+    settings:
+      repo: registry.example.com/example/bind-tsig-api
+      dockerfile: Dockerfile.tsigapi
+      dry_run: true
