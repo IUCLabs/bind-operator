@@ -85,7 +85,8 @@ kubectl apply -f config/samples/
 
 CI runs `pre-commit` (gofmt + vet), `test`, and a dry-run image `build`
 on pull requests; pushing a `v*` tag builds and pushes
-`registry.example.com/example/bind-operator` to the container registry.
+`registry.example.com/internal/bind-operator` (and
+`bind-tsig-api`) to the internal docker registry.
 
 ## Notes & caveats
 
