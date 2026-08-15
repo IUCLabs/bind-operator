@@ -9,6 +9,9 @@ steps:
       registry: registry.example.com
       repo: registry.example.com/internal/bind-operator
       dockerfile: Dockerfile.operator
+      buildkit_config: |
+        [registry."registry.example.com"]
+          ca = ["/etc/docker/certs.d/registry.example.com/ca.crt"]
       tags:
         - ${CI_COMMIT_TAG}
         - latest
@@ -19,6 +22,9 @@ steps:
       registry: registry.example.com
       repo: registry.example.com/internal/bind-tsig-api
       dockerfile: Dockerfile.tsigapi
+      buildkit_config: |
+        [registry."registry.example.com"]
+          ca = ["/etc/docker/certs.d/registry.example.com/ca.crt"]
       tags:
         - ${CI_COMMIT_TAG}
         - latest
