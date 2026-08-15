@@ -3,14 +3,14 @@ when:
 
 steps:
   - name: docker-build-operator
-    image: woodpeckerci/plugin-docker-buildx
+    image: registry.example.com/internal/plugin-docker-buildx:latest
     settings:
       repo: registry.example.com/internal/bind-operator
       dockerfile: Dockerfile.operator
       dry_run: true
 
   - name: docker-build-tsig-api
-    image: woodpeckerci/plugin-docker-buildx
+    image: registry.example.com/internal/plugin-docker-buildx:latest
     settings:
       repo: registry.example.com/internal/bind-tsig-api
       dockerfile: Dockerfile.tsigapi
