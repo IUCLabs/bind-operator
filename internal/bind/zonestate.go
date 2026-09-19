@@ -87,7 +87,9 @@ func PlanSeed(st ZoneDiskState) SeedPlan {
 
 // highestSerial reports the furthest serial on disk. The second result is false
 // when no serial could be read at all: 0 is a legitimate serial, so it cannot
-// double as "nothing found" in RFC 1982 sequence space.
+// double as "nothing found" in RFC 1982 sequence space. RFC 1982 ordering is
+// not total, so the fold is order-dependent once the inputs span more than
+// 2^31; a zone cannot advance that far between reconciles.
 func highestSerial(st ZoneDiskState) (int64, bool) {
 	var h int64
 	var known bool
@@ -250,7 +252,9 @@ const (
 	probeHeadShut   = ">>head"
 	probeOrphanOpen = "orphans<<"
 	probeOrphanShut = ">>orphans"
-	// quarantineMarker joins a preserved file to the serial it was holding.
+	// quarantineMarker joins a preserved file to the serial floor a reseed must
+	// stay above, which highestSerial may take from a sibling rather than from
+	// the renamed file itself.
 	quarantineMarker = ".orphaned-"
 )
 
@@ -258,18 +262,20 @@ const (
 // record in both layouts the operator has to read.
 func zoneStateProbe(path string) string {
 	zone, jnl := shellQuote(path), shellQuote(JournalPath(path))
-	return strings.Join([]string{
+	return shellScript(
 		fmt.Sprintf("printf '%s\\n'", probeBegin),
-		fmt.Sprintf("if [ -f %s ]; then printf 'zonefile=1\\n%s\\n'; head -c 4096 %s || exit 1; printf '\\n%s\\n'; else printf 'zonefile=0\\n'; fi",
+		fmt.Sprintf("if [ -f %s ]; then printf 'zonefile=1\\n%s\\n'; head -c 4096 %s; printf '\\n%s\\n'; else printf 'zonefile=0\\n'; fi",
 			zone, probeHeadOpen, zone, probeHeadShut),
-		fmt.Sprintf("if [ -f %s ]; then printf 'journal=1\\n'; hdr=$(od -An -v -tx1 -N32 %s) || exit 1; printf 'jnl=%%s\\n' \"$(printf '%%s' \"$hdr\" | tr -d ' \\n')\"; else printf 'journal=0\\n'; fi",
+		// The hex is folded in its own assignment so a failing tr aborts the
+		// probe instead of reporting an unreadable journal header.
+		fmt.Sprintf("if [ -f %s ]; then printf 'journal=1\\n'; hdr=$(od -An -v -tx1 -N32 %s); hdr=$(printf '%%s' \"$hdr\" | tr -d ' \\n'); printf 'jnl=%%s\\n' \"$hdr\"; else printf 'journal=0\\n'; fi",
 			jnl, jnl),
 		// The quarantine siblings outlive the files they replaced, so they are
 		// the floor a reseed must stay above after an interrupted transition.
 		fmt.Sprintf("printf '%s\\n'\nfor f in %s* %s*; do if [ -e \"$f\" ]; then printf '%%s\\n' \"$f\"; fi; done\nprintf '%s\\n'",
 			probeOrphanOpen, shellQuote(path+quarantineMarker), shellQuote(JournalPath(path)+quarantineMarker), probeOrphanShut),
 		fmt.Sprintf("printf '%s\\n'", probeEnd),
-	}, "\n")
+	)
 }
 
 // parseZoneDiskState returns false unless the probe output is complete: a
@@ -366,7 +372,7 @@ func (e *Executor) Quarantine(ctx context.Context, namespace, pod, path string, 
 	if len(cmds) == 0 {
 		return nil
 	}
-	cmd := []string{"sh", "-c", strings.Join(cmds, "\n")}
+	cmd := []string{"sh", "-c", shellScript(cmds...)}
 	if out, err := e.Exec(ctx, namespace, pod, cmd, ""); err != nil {
 		return fmt.Errorf("quarantine zone files %s: %w (out: %s)", path, err, out)
 	}
@@ -385,4 +391,12 @@ func moveAside(path, suffix string) string {
 // shellQuote renders s as a single POSIX shell word.
 func shellQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
+}
+
+// shellScript joins commands into a script that stops at the first failure and
+// exits non-zero. A plain script runs every line regardless of the previous
+// one's status, which would let an install proceed over a failed quarantine and
+// still report success to the caller.
+func shellScript(cmds ...string) string {
+	return strings.Join(append([]string{"set -e"}, cmds...), "\n")
 }
