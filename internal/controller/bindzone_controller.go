@@ -108,18 +108,8 @@ func (r *BindZoneReconciler) Reconcile(ctx context.Context, req ctrl.Request) (c
 		// The zone is absent from named's memory, but its database file and
 		// journal may still be on the PVC from a previous incarnation.
 		path := bind.ZoneFilePath(zone.Spec.ZoneName)
-		state, err := r.Exec.ZoneDiskState(ctx, zone.Namespace, primaryPod, path)
-		if err != nil {
+		if err := r.Exec.EnsureSeedZone(ctx, zone.Namespace, primaryPod, zone.Spec.ZoneName, path, primaryIP); err != nil {
 			return r.setPhase(ctx, &zone, "Error", "SeedFailed", err.Error())
-		}
-		plan := bind.PlanSeed(state)
-		if err := r.Exec.Quarantine(ctx, zone.Namespace, primaryPod, path, plan); err != nil {
-			return r.setPhase(ctx, &zone, "Error", "SeedFailed", err.Error())
-		}
-		if plan.WriteSeed {
-			if err := r.Exec.WriteSeedZone(ctx, zone.Namespace, primaryPod, zone.Spec.ZoneName, path, primaryIP, plan.Serial); err != nil {
-				return r.setPhase(ctx, &zone, "Error", "SeedFailed", err.Error())
-			}
 		}
 	}
 	if err := r.Exec.AddZone(ctx, zone.Namespace, primaryPod, zone.Spec.ZoneName, zone.Spec.ViewRef, zoneConfig); err != nil {
