@@ -105,8 +105,21 @@ func (r *BindZoneReconciler) Reconcile(ctx context.Context, req ctrl.Request) (c
 		if primaryIP == "" {
 			return r.setPhase(ctx, &zone, "Pending", "PrimaryNoIP", "waiting for primary pod IP")
 		}
-		if err := r.Exec.WriteSeedZone(ctx, zone.Namespace, primaryPod, zone.Spec.ZoneName, bind.ZoneFilePath(zone.Spec.ZoneName), primaryIP, 1); err != nil {
+		// The zone is absent from named's memory, but its database file and
+		// journal may still be on the PVC from a previous incarnation.
+		path := bind.ZoneFilePath(zone.Spec.ZoneName)
+		state, err := r.Exec.ZoneDiskState(ctx, zone.Namespace, primaryPod, path)
+		if err != nil {
 			return r.setPhase(ctx, &zone, "Error", "SeedFailed", err.Error())
+		}
+		plan := bind.PlanSeed(state)
+		if err := r.Exec.Quarantine(ctx, zone.Namespace, primaryPod, path, plan); err != nil {
+			return r.setPhase(ctx, &zone, "Error", "SeedFailed", err.Error())
+		}
+		if plan.WriteSeed {
+			if err := r.Exec.WriteSeedZone(ctx, zone.Namespace, primaryPod, zone.Spec.ZoneName, path, primaryIP, plan.Serial); err != nil {
+				return r.setPhase(ctx, &zone, "Error", "SeedFailed", err.Error())
+			}
 		}
 	}
 	if err := r.Exec.AddZone(ctx, zone.Namespace, primaryPod, zone.Spec.ZoneName, zone.Spec.ViewRef, zoneConfig); err != nil {
