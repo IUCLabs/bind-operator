@@ -68,8 +68,10 @@ type BindZoneSpec struct {
 	// sync on every reconcile. Each entry is a full domain name, never relative
 	// to the zone. Prefer out-of-zone names glued by the parent: an
 	// in-zone name needs an address record in the zone, and the seed can only
-	// supply the primary pod's (unstable) IP for it. When empty the apex NS is
-	// the primary's stable in-cluster DNS name.
+	// supply the primary pod's (unstable) IP for it. When empty the operator
+	// leaves the apex NS alone and a newly seeded zone gets the primary's stable
+	// in-cluster DNS name; clearing the field later does not retract what it
+	// published.
 	// +optional
 	Nameservers []string `json:"nameservers,omitempty"`
 
@@ -126,10 +128,6 @@ type BindZoneStatus struct {
 	// RecordCount is the number of managed record sets applied.
 	// +optional
 	RecordCount int32 `json:"recordCount,omitempty"`
-	// Nameservers records the apex NS names the operator last published, so a
-	// change to spec.nameservers knows which entries to retract.
-	// +optional
-	Nameservers []string `json:"nameservers,omitempty"`
 	// Signed reports whether DNSSEC signing is active.
 	// +optional
 	Signed bool `json:"signed,omitempty"`

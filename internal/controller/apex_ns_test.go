@@ -56,19 +56,15 @@ func TestZoneNameservers(t *testing.T) {
 	}
 }
 
-// Before the operator has recorded anything, the only names it can have published
-// are the ones a seed writes; afterwards its record is the authority, so it never
-// retracts a name someone else added.
-func TestPublishedNameservers(t *testing.T) {
-	zone := zoneWith(bindv1alpha1.BindZoneSpec{})
-	want := "ns1.acme.example.net.," + stableNS
-	if got := publishedNameservers(zone, testCluster()); strings.Join(got, ",") != want {
-		t.Errorf("unrecorded: got %v; want %s", got, want)
-	}
-	zone.Status.Nameservers = []string{"a.ns.example.net."}
-	if got := publishedNameservers(zone, testCluster()); strings.Join(got, ",") != "a.ns.example.net." {
-		t.Errorf("recorded: got %v; want [a.ns.example.net.]", got)
-	}
+// A query that cannot see the zone returns nothing, which must not be read as an
+// empty apex: retracting blind means deleting the last NS record, which named
+// rejects, leaving the zone stuck.
+func TestApexNSUpdatesUnreadableLiveSetIsAdditive(t *testing.T) {
+	zone := zoneWith(bindv1alpha1.BindZoneSpec{Nameservers: []string{"ns1.example.net."}})
+	got := apexNSUpdates(zone, []string{"ns1.example.net."}, nil, 3600)
+	assertUpdates(t, got, []bind.RecordUpdate{
+		{FQDN: "acme.example.net.", Type: "NS", TTL: 3600, Values: []string{"ns1.example.net."}, PerValue: true},
+	})
 }
 
 // The apex NS RRset must be converged per record: an RRset-wide delete at the
