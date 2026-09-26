@@ -126,6 +126,10 @@ type BindZoneStatus struct {
 	// RecordCount is the number of managed record sets applied.
 	// +optional
 	RecordCount int32 `json:"recordCount,omitempty"`
+	// Nameservers records the apex NS names the operator last published, so a
+	// change to spec.nameservers knows which entries to retract.
+	// +optional
+	Nameservers []string `json:"nameservers,omitempty"`
 	// Signed reports whether DNSSEC signing is active.
 	// +optional
 	Signed bool `json:"signed,omitempty"`
