@@ -48,7 +48,7 @@ k8s.example.net	IN SOA	ns1.k8s.example.net. hostmaster.k8s.example.net. (
 		ok      bool
 	}{
 		{"bind dump", bindDump, 16, true},
-		{"seed", renderSeedZone("example.com", "192.0.2.1", 42), 42, true},
+		{"seed", renderSeedZone("example.com", "192.0.2.1", nil, 42), 42, true},
 		{"single line", "@ IN SOA ns1.example.com. hostmaster.example.com. 7 300 60 1209600 60\n", 7, true},
 		{"glued paren", "@ IN SOA ns. host. (9 300 60 1209600 60)\n", 9, true},
 		{"no soa", "$TTL 3600\nwww IN A 192.0.2.1\n", 0, false},
@@ -308,7 +308,7 @@ func TestPlanSeedBlocksOnUnreadableOrphanJournal(t *testing.T) {
 }
 
 func TestSeedZoneRoundTripsThroughParser(t *testing.T) {
-	content := renderSeedZone("113.0.203.in-addr.arpa", "203.0.113.208", 17)
+	content := renderSeedZone("113.0.203.in-addr.arpa", "203.0.113.208", nil, 17)
 	got, ok := ParseZoneSerial(content)
 	if !ok || got != 17 {
 		t.Fatalf("seed zone serial = (%d,%v) want (17,true)", got, ok)
@@ -418,12 +418,12 @@ func TestZoneStateProbeRoundTrip(t *testing.T) {
 		{name: "fresh install"},
 		{
 			name: "zone file only",
-			zone: renderSeedZone("example.com", "192.0.2.1", 42),
+			zone: renderSeedZone("example.com", "192.0.2.1", nil, 42),
 			want: ZoneDiskState{ZoneFile: true, ZoneSerial: 42, ZoneSerialOK: true},
 		},
 		{
 			name: "zone file and journal",
-			zone: renderSeedZone("example.com", "192.0.2.1", 12),
+			zone: renderSeedZone("example.com", "192.0.2.1", nil, 12),
 			jnl:  journalHeader(";BIND LOG V9.2\n", 10, 16),
 			want: ZoneDiskState{
 				ZoneFile: true, ZoneSerial: 12, ZoneSerialOK: true,
@@ -452,7 +452,7 @@ func TestZoneStateProbeRoundTrip(t *testing.T) {
 		},
 		{
 			name:    "live zone beside old quarantine evidence",
-			zone:    renderSeedZone("example.com", "192.0.2.1", 42),
+			zone:    renderSeedZone("example.com", "192.0.2.1", nil, 42),
 			orphans: []string{".orphaned-16"},
 			want: ZoneDiskState{
 				ZoneFile: true, ZoneSerial: 42, ZoneSerialOK: true,
