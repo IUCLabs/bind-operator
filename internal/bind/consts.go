@@ -20,10 +20,11 @@ const (
 	RunDir = "/run/named"
 
 	// Binary locations in the ISC BIND9 image (Debian/Ubuntu layout).
-	NamedBin    = "/usr/sbin/named"
-	RndcBin     = "/usr/sbin/rndc"
-	NsupdateBin = "/usr/bin/nsupdate"
-	DigBin      = "/usr/bin/dig"
+	NamedBin     = "/usr/sbin/named"
+	RndcBin      = "/usr/sbin/rndc"
+	NsupdateBin  = "/usr/bin/nsupdate"
+	DigBin       = "/usr/bin/dig"
+	CheckconfBin = "/usr/bin/named-checkconf"
 )
 
 // Config file paths derived from ConfigDir.

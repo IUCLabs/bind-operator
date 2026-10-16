@@ -1206,6 +1206,13 @@ spec:
           status:
             description: BindClusterStatus reports observed cluster state.
             properties:
+              appliedConfig:
+                additionalProperties:
+                  type: string
+                description: |-
+                  AppliedConfig maps each pod to the hash of the config it last loaded via
+                  rndc reconfig.
+                type: object
               conditions:
                 description: Conditions represent the latest available observations.
                 items:
