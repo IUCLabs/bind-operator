@@ -154,7 +154,11 @@ func renderForwardZone(z bindv1alpha1.BindZone, indent string) string {
 	b.WriteString(fmt.Sprintf("%szone \"%s\" {\n", indent, z.Spec.ZoneName))
 	b.WriteString(indent + "    type forward;\n")
 	b.WriteString(indent + "    forward only;\n")
-	b.WriteString(indent + "    " + ForwardersClause(z.Spec.Forwarders) + ";\n")
+	if list := terminate(z.Spec.Forwarders); list != "" {
+		b.WriteString(fmt.Sprintf("%s    forwarders { %s };\n", indent, list))
+	} else {
+		b.WriteString(indent + "    forwarders { };\n")
+	}
 	b.WriteString(indent + "};\n")
 	return b.String()
 }
@@ -394,14 +398,6 @@ func terminate(entries []string) string {
 		parts = append(parts, e+";")
 	}
 	return strings.Join(parts, " ")
-}
-
-// ForwardersClause renders a zone forwarders clause; empty means "forwarders { }" (no forwarding).
-func ForwardersClause(entries []string) string {
-	if list := terminate(entries); list != "" {
-		return "forwarders { " + list + " }"
-	}
-	return "forwarders { }"
 }
 
 func yesno(b bool) string {
