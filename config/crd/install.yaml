@@ -2756,7 +2756,8 @@ spec:
                   When true, UpdateKeyRef must reference a BindTSIGKey.
                 type: boolean
               forwarders:
-                description: Forwarders lists upstreams for a forward-type zone.
+                description: Forwarders lists upstreams for a forward-type zone; an
+                  empty list disables forwarding for the zone.
                 items:
                   type: string
                 type: array

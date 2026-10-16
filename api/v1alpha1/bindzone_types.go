@@ -103,7 +103,7 @@ type BindZoneSpec struct {
 	// +optional
 	DNSSECPolicyRef string `json:"dnssecPolicyRef,omitempty"`
 
-	// Forwarders lists upstreams for a forward-type zone.
+	// Forwarders lists upstreams for a forward-type zone; an empty list disables forwarding for the zone.
 	// +optional
 	Forwarders []string `json:"forwarders,omitempty"`
 

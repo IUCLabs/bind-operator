@@ -63,3 +63,23 @@ func TestBuildZoneConfigPrimaryNoNotifyTargets(t *testing.T) {
 		t.Errorf("did not expect notify clauses with no targets: %q", cfg)
 	}
 }
+
+func TestBuildZoneConfigForwardForwarders(t *testing.T) {
+	r := &BindZoneReconciler{}
+	for _, tc := range []struct {
+		fwd  []string
+		want string
+	}{
+		{nil, "{ type forward; forward only; forwarders { }; };"},
+		{[]string{"203.0.113.215"}, "{ type forward; forward only; forwarders { 203.0.113.215; }; };"},
+	} {
+		zone := &bindv1alpha1.BindZone{Spec: bindv1alpha1.BindZoneSpec{ZoneName: "spamhaus.org", Type: bindv1alpha1.ZoneForward, Forwarders: tc.fwd}}
+		cfg, err := r.buildZoneConfig(context.Background(), zone, "", nil, "")
+		if err != nil {
+			t.Fatalf("buildZoneConfig: %v", err)
+		}
+		if cfg != tc.want {
+			t.Errorf("forwarders %v:\ngot  %q\nwant %q", tc.fwd, cfg, tc.want)
+		}
+	}
+}
