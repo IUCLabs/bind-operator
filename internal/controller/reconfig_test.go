@@ -319,3 +319,67 @@ func TestReconcilePersistsAppliedConfig(t *testing.T) {
 		t.Fatalf("persisted appliedConfig should prevent a second reconfig, got %d", ex.reconfigs["c-0"])
 	}
 }
+
+func TestReconfigPodsFailureBacksOffWhileOthersWait(t *testing.T) {
+	scheme := testScheme(t)
+	cluster := &bindv1alpha1.BindCluster{ObjectMeta: metav1.ObjectMeta{Name: "c", Namespace: "ns"}}
+	cl := fake.NewClientBuilder().WithScheme(scheme).WithObjects(readyPod("c", "c-0"), notReadyPod("c", "c-1")).Build()
+	ex := &fakeExec{
+		mounted:     map[string]string{"c-0": "p;"},
+		reconfigErr: errors.New("rndc: 'reconfig' failed"),
+		reconfigs:   map[string]int{},
+	}
+	r := &BindClusterReconciler{Client: cl, Scheme: scheme, Exec: ex}
+
+	if d := r.reconfigPods(context.Background(), cluster, "p;", "s;", ""); d != requeueLong {
+		t.Fatalf("a failed pod must back off with requeueLong even while another waits, got %v", d)
+	}
+	if c := meta.FindStatusCondition(cluster.Status.Conditions, "ConfigApplied"); c == nil || c.Reason != "ReconfigFailed" {
+		t.Fatalf("want ReconfigFailed, got %+v", c)
+	}
+}
+
+func TestReconcileFailureBacksOffWhileStatefulSetNotReady(t *testing.T) {
+	scheme := testScheme(t)
+	cluster := &bindv1alpha1.BindCluster{
+		ObjectMeta: metav1.ObjectMeta{Name: "c", Namespace: "ns"},
+		Spec:       bindv1alpha1.BindClusterSpec{Replicas: 2},
+	}
+	cl := fake.NewClientBuilder().WithScheme(scheme).
+		WithObjects(cluster, readyPod("c", "c-0")).
+		WithStatusSubresource(&bindv1alpha1.BindCluster{}).
+		Build()
+	ex := &fakeExec{
+		catErr:    map[string]error{"c-0": errors.New("forbidden")},
+		reconfigs: map[string]int{},
+	}
+	r := &BindClusterReconciler{Client: cl, Scheme: scheme, Exec: ex}
+
+	res, err := r.Reconcile(context.Background(), ctrl.Request{NamespacedName: types.NamespacedName{Namespace: "ns", Name: "c"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.RequeueAfter != requeueLong {
+		t.Fatalf("a failed pod must back off with requeueLong while the StatefulSet is not Ready, got %v", res.RequeueAfter)
+	}
+}
+
+func TestPodTemplateEntrypointHashTracksScript(t *testing.T) {
+	scheme := testScheme(t)
+	cluster := &bindv1alpha1.BindCluster{
+		ObjectMeta: metav1.ObjectMeta{Name: "c", Namespace: "ns"},
+		Spec:       bindv1alpha1.BindClusterSpec{Replicas: 1},
+	}
+	r := &BindClusterReconciler{Client: fake.NewClientBuilder().WithScheme(scheme).WithObjects(cluster).Build(), Scheme: scheme}
+	sts, err := r.reconcileStatefulSet(context.Background(), cluster)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := sts.Spec.Template.Annotations[entrypointHashAnnotation]
+	if got != sha256Hex(entrypointScript()) {
+		t.Fatalf("entrypoint hash annotation %q does not match the script", got)
+	}
+	if got == sha256Hex(entrypointScript()+"\n# changed") {
+		t.Fatal("entrypoint hash annotation must change when the script changes")
+	}
+}
