@@ -25,16 +25,17 @@ func podReady(pod *corev1.Pod) bool {
 	return false
 }
 
-// entrypointScript selects the primary or secondary named.conf based on the
-// pod's StatefulSet ordinal and launches named in the foreground.
+// entrypointScript links the primary or secondary named.conf (by StatefulSet
+// ordinal) and launches named in the foreground. A symlink, not a copy, so rndc
+// reconfig reads the projected file kubelet keeps up to date.
 func entrypointScript() string {
 	return fmt.Sprintf(`#!/bin/sh
 set -eu
 ORD="${HOSTNAME##*-}"
 if [ "$ORD" = "0" ]; then
-    cp %[1]s %[3]s
+    ln -sf %[1]s %[3]s
 else
-    cp %[2]s %[3]s
+    ln -sf %[2]s %[3]s
 fi
 mkdir -p %[4]s/zones %[4]s/catalog
 exec %[5]s -g -c %[3]s

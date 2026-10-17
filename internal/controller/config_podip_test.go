@@ -15,23 +15,11 @@ import (
 	bindv1alpha1 "github.com/IUCLabs/bind-operator/api/v1alpha1"
 )
 
-// TestConfigHashIndependentOfPrimaryPodIP is the permanent regression guard for
-// the v0.2.5 rolling-restart loop.
-//
-// v0.2.5 rendered an options-scope `allow-notify { <primaryPodIP>; ... }` into
-// the (restart-scoped) named.conf. The config-hash annotation that rolls the
-// StatefulSet is computed over that render (BindClusterReconciler.configHash), so
-// a config change rolled the pods, the primary pod came back on a NEW IP, the
-// operator re-rendered with the new IP, the hash changed, the pods rolled again,
-// and so on — an infinite roll loop across every BindCluster.
-//
-// The fix removed all pod IPs from restart-scoped config (secondaries now admit
-// intra-cluster NOTIFYs by TSIG key: `allow-notify { key "X"; }`). This test
-// reconciles the ConfigMap with the primary pod on one IP, computes the hash,
-// then does it again with the primary pod on a DIFFERENT IP, and asserts the
-// hash is byte-identical. If any pod-IP dependency ever creeps back into
-// restart-scoped config, this fails and the loop-class bug is caught.
-func TestConfigHashIndependentOfPrimaryPodIP(t *testing.T) {
+// TestRenderedConfigIndependentOfPrimaryPodIP guards the v0.2.5 loop: if a pod
+// IP leaks into named.conf, every pod churn re-renders config and reconfigs every
+// pod. Render with the primary pod on two different IPs and require identical
+// output.
+func TestRenderedConfigIndependentOfPrimaryPodIP(t *testing.T) {
 	scheme := runtime.NewScheme()
 	if err := clientgoscheme.AddToScheme(scheme); err != nil {
 		t.Fatal(err)
@@ -68,9 +56,7 @@ func TestConfigHashIndependentOfPrimaryPodIP(t *testing.T) {
 		Spec:       bindv1alpha1.BindTSIGKeySpec{ClusterRef: cluster.Name},
 	}
 
-	// hashWithPrimaryIP reconciles the ConfigMap with the primary pod carrying the
-	// given IP, then returns the resulting config-hash.
-	hashWithPrimaryIP := func(ip string) string {
+	renderWithPrimaryIP := func(ip string) string {
 		primaryPod := &corev1.Pod{
 			ObjectMeta: metav1.ObjectMeta{Name: primaryPodName(cluster.Name), Namespace: ns, Labels: commonLabels(cluster.Name)},
 			Status:     corev1.PodStatus{PodIP: ip},
@@ -81,7 +67,8 @@ func TestConfigHashIndependentOfPrimaryPodIP(t *testing.T) {
 			Build()
 		r := &BindClusterReconciler{Client: c, Scheme: scheme}
 		ctx := context.Background()
-		if err := r.reconcileConfigMap(ctx, cluster); err != nil {
+		primaryConf, secondaryConf, err := r.reconcileConfigMap(ctx, cluster)
+		if err != nil {
 			t.Fatalf("reconcileConfigMap: %v", err)
 		}
 		// Sanity: the pod IP must not have leaked into the rendered config.
@@ -91,18 +78,18 @@ func TestConfigHashIndependentOfPrimaryPodIP(t *testing.T) {
 		}
 		for k, v := range cm.Data {
 			if ip != "" && strings.Contains(v, ip) {
-				t.Fatalf("primary pod IP %s leaked into restart-scoped config %s:\n%s", ip, k, v)
+				t.Fatalf("primary pod IP %s leaked into rendered config %s:\n%s", ip, k, v)
 			}
 		}
-		return r.configHash(ctx, cluster)
+		return primaryConf + secondaryConf
 	}
 
-	h1 := hashWithPrimaryIP("198.51.100.197")
-	h2 := hashWithPrimaryIP("198.51.100.94") // primary pod restarted onto a new IP
+	h1 := renderWithPrimaryIP("198.51.100.197")
+	h2 := renderWithPrimaryIP("198.51.100.94") // primary pod restarted onto a new IP
 	if h1 == "" {
-		t.Fatal("config hash should not be empty")
+		t.Fatal("rendered config should not be empty")
 	}
 	if h1 != h2 {
-		t.Fatalf("config hash changed when only the primary pod IP changed — the v0.2.5 roll loop:\n%s\n%s", h1, h2)
+		t.Fatalf("rendered config changed when only the primary pod IP changed — the v0.2.5 loop:\n%s\n%s", h1, h2)
 	}
 }

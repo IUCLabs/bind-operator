@@ -32,8 +32,8 @@ type RenderInput struct {
 	// also-notify entries, applied via rndc, carry `key "<name>"`), and
 	// secondaries render `allow-notify { key "<name>"; }` — an address-match-list
 	// with a *key* element and NO IPs. Because it names only the key, this clause
-	// is fully static: it never changes when a pod IP churns, so it cannot feed a
-	// changed config-hash and cannot roll the StatefulSet (the v0.2.5 loop). Empty
+	// is fully static: it never changes when a pod IP churns, so pod churn cannot
+	// re-render named.conf (the v0.2.5 loop). Empty
 	// leaves BIND's default behaviour unchanged.
 	NotifyKeyName string
 }
@@ -310,10 +310,10 @@ func transferPrimaries(in RenderInput) []string {
 //
 // The rendered clause is `allow-notify { key "<name>"; };` — a key element with
 // NO IP addresses. It is therefore fully static: it depends only on the key
-// name, never on any pod IP, so it can never change the config-hash and can
-// never trigger a rolling restart. This is the fix for the v0.2.5 loop, where an
-// options-scope allow-notify enumerating the primary pod IP re-rendered on every
-// pod churn, flipped the hash, rolled the pods, changed the IP, and looped.
+// name, never on any pod IP, so pod churn never re-renders named.conf. This is
+// the fix for the v0.2.5 loop, where an options-scope allow-notify enumerating
+// the primary pod IP re-rendered on every pod churn, flipped the hash, rolled
+// the pods, changed the IP, and looped.
 //
 // Emitted only on secondaries and only when the NOTIFY key name is known.
 func allowNotifyClause(in RenderInput, isPrimary bool, indent string) string {

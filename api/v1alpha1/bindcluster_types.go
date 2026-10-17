@@ -158,6 +158,11 @@ type BindClusterStatus struct {
 	// +optional
 	ObservedGeneration int64 `json:"observedGeneration,omitempty"`
 
+	// AppliedConfig maps each pod to the hash of the config it last loaded via
+	// rndc reconfig.
+	// +optional
+	AppliedConfig map[string]string `json:"appliedConfig,omitempty"`
+
 	// Conditions represent the latest available observations.
 	// +optional
 	// +listType=map
