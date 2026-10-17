@@ -154,8 +154,10 @@ func renderForwardZone(z bindv1alpha1.BindZone, indent string) string {
 	b.WriteString(fmt.Sprintf("%szone \"%s\" {\n", indent, z.Spec.ZoneName))
 	b.WriteString(indent + "    type forward;\n")
 	b.WriteString(indent + "    forward only;\n")
-	if len(z.Spec.Forwarders) > 0 {
-		b.WriteString(fmt.Sprintf("%s    forwarders { %s };\n", indent, terminate(z.Spec.Forwarders)))
+	if list := terminate(z.Spec.Forwarders); list != "" {
+		b.WriteString(fmt.Sprintf("%s    forwarders { %s };\n", indent, list))
+	} else {
+		b.WriteString(indent + "    forwarders { };\n")
 	}
 	b.WriteString(indent + "};\n")
 	return b.String()

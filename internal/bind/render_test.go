@@ -261,3 +261,19 @@ func TestRenderDeterministicWithShuffledForwards(t *testing.T) {
 		t.Fatalf("render must be independent of forward-zone input order:\n--- A ---\n%s\n--- B ---\n%s", pa, pb)
 	}
 }
+
+func TestRenderForwardZoneForwarders(t *testing.T) {
+	for _, tc := range []struct {
+		fwd  []string
+		want string
+	}{
+		{nil, "    forwarders { };\n"},
+		{[]string{"203.0.113.215", "203.0.113.216;"}, "    forwarders { 203.0.113.215; 203.0.113.216; };\n"},
+	} {
+		z := bindv1alpha1.BindZone{Spec: bindv1alpha1.BindZoneSpec{ZoneName: "spamhaus.org", Type: bindv1alpha1.ZoneForward, Forwarders: tc.fwd}}
+		want := "zone \"spamhaus.org\" {\n    type forward;\n    forward only;\n" + tc.want + "};\n"
+		if got := renderForwardZone(z, ""); got != want {
+			t.Errorf("forwarders %v:\ngot  %q\nwant %q", tc.fwd, got, want)
+		}
+	}
+}
