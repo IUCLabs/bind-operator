@@ -2105,7 +2105,7 @@ spec:
                   API ConfigMap.
                 type: object
               image:
-                default: git.example.com/example/bind-tsig-api:latest
+                default: ghcr.io/iuclabs/bind-tsig-api:latest
                 description: Image is the companion API container image.
                 type: string
               imagePullPolicy:

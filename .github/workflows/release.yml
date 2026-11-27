@@ -1,0 +1,48 @@
+name: release
+
+on:
+  push:
+    tags: ["v[0-9]*"]
+
+permissions: {}
+
+jobs:
+  release:
+    uses: IUCLabs/workflows/.github/workflows/release-go-image.yml@v0.1.1
+    permissions:
+      contents: read
+      packages: write
+    with:
+      main: ./cmd/operator
+
+  # release-go-image.yml always pushes to ghcr.io/<repo>; this mirrors it for the second image
+  tsig-api:
+    runs-on: iuclabs-release
+    permissions:
+      contents: read
+      packages: write
+    env:
+      KO_DOCKER_REPO: ghcr.io/iuclabs/bind-tsig-api
+      VERSION: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: |
+          go install github.com/google/ko@v0.19.1
+          go install github.com/google/go-containerregistry/cmd/crane@v0.22.1
+          echo "TAG=${VERSION//\//-}" >> "${GITHUB_ENV}"
+        env:
+          GOTOOLCHAIN: auto
+      - run: echo "${GITHUB_TOKEN}" | crane auth login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: >-
+          ko build --bare --sbom=none --platform linux/amd64 --tags "${TAG}"
+          --image-label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}"
+          ./cmd/tsigapi
+      - run: crane tag "${KO_DOCKER_REPO}:${TAG}" latest
