@@ -11,7 +11,7 @@ import (
 // custom resources, which the operator then reconciles into key material.
 type BindTSIGAPISpec struct {
 	// Image is the companion API container image.
-	// +kubebuilder:default="git.example.com/example/bind-tsig-api:latest"
+	// +kubebuilder:default="ghcr.io/iuclabs/bind-tsig-api:latest"
 	// +optional
 	Image string `json:"image,omitempty"`
 

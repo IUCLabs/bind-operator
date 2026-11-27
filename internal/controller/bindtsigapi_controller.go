@@ -172,7 +172,7 @@ func (r *BindTSIGAPIReconciler) reconcileDeployment(ctx context.Context, api *bi
 		}
 		image := api.Spec.Image
 		if image == "" {
-			image = "git.example.com/example/bind-tsig-api:latest"
+			image = "ghcr.io/iuclabs/bind-tsig-api:latest"
 		}
 		port := api.Spec.Port
 		if port == 0 {

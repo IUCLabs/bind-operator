@@ -1,0 +1,58 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ci:
+    uses: IUCLabs/workflows/.github/workflows/pre-commit.yml@v0.1.1
+    permissions:
+      contents: read
+    with:
+      go_version_file: go.mod
+      runs_on: iuclabs-k8s
+
+  actions:
+    uses: IUCLabs/workflows/.github/workflows/actions.yml@v0.1.1
+    permissions:
+      contents: read
+    with:
+      runs_on: ubuntu-latest
+
+  go:
+    uses: IUCLabs/workflows/.github/workflows/go-ci.yml@v0.1.1
+    permissions:
+      contents: read
+      pull-requests: read
+    with:
+      test_args: -count=1 ./api/... ./internal/...
+      runs_on: iuclabs-k8s
+
+  image:
+    uses: IUCLabs/workflows/.github/workflows/release-go-image.yml@v0.1.1
+    # the called job declares packages: write for the push; push: false uses none of it
+    permissions:
+      contents: read
+      packages: write
+    with:
+      main: ./cmd/operator
+      push: false
+      runs_on: ubuntu-latest
+
+  tsig-api:
+    uses: IUCLabs/workflows/.github/workflows/release-go-image.yml@v0.1.1
+    permissions:
+      contents: read
+      packages: write
+    with:
+      main: ./cmd/tsigapi
+      push: false
+      runs_on: ubuntu-latest

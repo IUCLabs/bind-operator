@@ -50,16 +50,6 @@ script picks one based on the pod ordinal.
 
 See `config/samples/` for worked examples.
 
-## Role mapping
-
-The three typical BIND roles map onto three `BindCluster`s:
-
-| Role        | `BindCluster` | Mode |
-|-------------|---------------|------|
-| 3× authoritative masters | `auth` | `authoritative` (pod-0 primary, 2 secondaries) |
-| 3× only-resolvers | `resolver` | `resolver` (3 identical recursive servers) |
-| 3× external-dns | `externaldns` | `authoritative` (zones set `dynamicUpdate` for RFC2136 TSIG updates) |
-
 ## Development
 
 ```sh
@@ -81,12 +71,13 @@ kubectl apply -f hack/kind/manifests/
 kubectl apply -f config/samples/
 ```
 
-## CI
+## Images
 
-CI runs `pre-commit` (gofmt + vet), `test`, and a dry-run image `build`
-on pull requests; pushing a `v*` tag builds and pushes
-`registry.example.com/internal/bind-operator` (and
-`bind-tsig-api`) to the internal docker registry.
+Releases publish `ghcr.io/iuclabs/bind-operator` and
+`ghcr.io/iuclabs/bind-tsig-api` (`:<tag>` and `:latest`). Cut one with
+`make patch|minor|major`, which creates a GitHub release and pushes its tag.
+
+Source: https://github.com/IUCLabs/bind-operator
 
 ## Notes & caveats
 
