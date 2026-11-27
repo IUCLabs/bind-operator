@@ -1,5 +1,5 @@
 ---
-# Recursive resolvers role (three recursive-only servers).
+# Recursive resolvers role.
 # All three pods are identical recursive servers; no zone replication.
 apiVersion: bind.unkin.net/v1alpha1
 kind: BindCluster

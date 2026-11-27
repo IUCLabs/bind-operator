@@ -1,5 +1,5 @@
 ---
-# Authoritative masters role (three authoritative servers).
+# Authoritative masters role.
 # Ordinal-0 is the primary holding zone data; the other two replicate via the
 # catalog zone + AXFR/IXFR.
 apiVersion: bind.unkin.net/v1alpha1

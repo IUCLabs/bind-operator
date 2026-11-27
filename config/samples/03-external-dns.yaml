@@ -1,5 +1,5 @@
 ---
-# external-dns role (three external-dns servers). This is an
+# external-dns role. This is an
 # ordinary authoritative cluster; external-dns writes to the zone below via
 # RFC2136 because the zone sets dynamicUpdate (allow-update { key ... }).
 apiVersion: bind.unkin.net/v1alpha1
