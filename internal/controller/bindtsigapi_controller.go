@@ -191,7 +191,6 @@ func (r *BindTSIGAPIReconciler) reconcileDeployment(ctx context.Context, api *bi
 						Name:            "tsig-api",
 						Image:           image,
 						ImagePullPolicy: api.Spec.ImagePullPolicy,
-						Command:         []string{"tsig-api"},
 						Ports:           []corev1.ContainerPort{{Name: "https", ContainerPort: port}},
 						EnvFrom:         []corev1.EnvFromSource{{ConfigMapRef: &corev1.ConfigMapEnvSource{LocalObjectReference: corev1.LocalObjectReference{Name: api.Name + "-config"}}}},
 						Env: []corev1.EnvVar{{
